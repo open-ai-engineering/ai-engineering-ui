@@ -86,6 +86,7 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
     settings = QtCore.QSettings(str(tmp_path / 'robot.ini'), QtCore.QSettings.Format.IniFormat)
     window = module.MainWindow(settings)
     try:
+        window.resize(1280, 720)
         window.show()
         app.processEvents()
         assert not window.grab().isNull()
@@ -94,6 +95,10 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
         assert not window.arm_confirm.isChecked()
         assert window.model.currentText() == 'yolo11s.pt'
         assert window.latency_history.isVisible()
+        assert window.latency_history.width() >= 650
+        assert window.original.picture.height() >= 250
+        assert window.original.picture.height() > 2 * window.latency_history.height()
+        assert window.latency_history.empty_label.isVisible()
         assert not window.latency_history.samples
         assert not hasattr(window, 'latency_label')
         window.timer.stop()
@@ -125,6 +130,8 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
         window.refresh()
         assert list(window.latency_history.samples) == [24.5, 31.5]
         assert window.latency_history.mean_line.value() == 28.0
+        assert window.latency_history.mean_label.text() == 'Mean 28.00 ms'
+        assert not window.latency_history.empty_label.isVisible()
         window.last_display -= 2
         window.refresh()
         window.refresh()
@@ -133,6 +140,8 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
         window.finished()
         assert not window.latency_history.samples
         assert not window.latency_history.mean_line.isVisible()
+        assert not window.latency_history.mean_label.text()
+        assert window.latency_history.empty_label.isVisible()
 
         window.original.view_toggle.click()
         assert window.annotated.isHidden()

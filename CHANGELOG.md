@@ -8,3 +8,4 @@
 - Add package, CI, documentation, and acceptance checks for Python 3.11 and 3.12.
 - Fit the gallery without scrollbars at Full HD and make arming confirmation visible across theme changes.
 - Replace the Robot Vision Studio latency card with a live inference-latency chart in the same row.
+- Give Robot Vision Studio larger camera views and a wider, compact latency chart.
