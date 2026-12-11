@@ -3,6 +3,7 @@
 import ast
 import hashlib
 import importlib.util
+import subprocess
 import sys
 from math import isnan
 from types import ModuleType, SimpleNamespace
@@ -150,3 +151,50 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
     finally:
         window.worker = None
         window.close()
+
+
+
+def test_direct_checkout_launch_prefers_matching_widgets(tmp_path, monkeypatch):
+    stale_package = tmp_path / 'ai_engineering_ui'
+    stale_package.mkdir()
+    (stale_package / '__init__.py').write_text(
+        "raise RuntimeError('Imported an older installed UI package')", encoding='utf-8')
+    launcher = """
+import runpy
+import sys
+from pathlib import Path
+from types import ModuleType
+
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+
+for name in ('cv2', 'requests', 'ultralytics'):
+    sys.modules[name] = ModuleType(name)
+sys.modules['ultralytics'].YOLO = object()
+script = Path(sys.argv[1])
+QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, sys.argv[2])
+
+def verify_window():
+    import ai_engineering_ui
+
+    expected = script.parent / 'src' / 'ai_engineering_ui' / '__init__.py'
+    assert Path(ai_engineering_ui.__file__).resolve() == expected
+    window, = [widget for widget in QApplication.topLevelWidgets()
+               if hasattr(widget, 'latency_history')]
+    assert window.latency_history.mean_label is not None
+    assert window.worker is None
+    assert window.robot is None
+    return 0
+
+QApplication.exec = staticmethod(verify_window)
+runpy.run_path(str(script), run_name='__main__')
+"""
+    script = Path(__file__).resolve().parents[1] / 'robot_vision_studio_shared_ui.py'
+    monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
+    monkeypatch.setenv('PYTHONPATH', str(tmp_path))
+    result = subprocess.run(
+        [sys.executable, '-c', launcher, str(script), str(tmp_path)],
+        cwd=tmp_path, capture_output=True, text=True, timeout=20,
+    )
+    assert result.returncode == 0, result.stderr

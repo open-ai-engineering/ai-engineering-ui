@@ -26,7 +26,7 @@ python -m pip install .
 python .\robot_vision_studio_shared_ui.py
 ```
 
-The operator environment supplies its existing OpenCV, Requests, Ultralytics, YOLO11s weights, DirectShow camera and controller configuration. The gallery runs without these dependencies. The application starts disarmed. YOLO person detection is an operational activation trigger. Visitors must stay outside the guarded motion area. Detection is not a safety-rated protective device.
+A direct launch from this checkout uses the matching UI source under `src/`. The operator environment supplies its existing OpenCV, Requests, Ultralytics, YOLO11s weights, DirectShow camera and controller configuration. The gallery runs without these dependencies. The application starts disarmed. YOLO person detection is an operational activation trigger. Visitors must stay outside the guarded motion area. Detection is not a safety-rated protective device.
 
 ## Repository layout
 

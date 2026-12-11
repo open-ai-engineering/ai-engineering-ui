@@ -4,6 +4,7 @@ import faulthandler
 faulthandler.enable()
 import time
 import threading
+from pathlib import Path
 import cv2
 import requests
 from ultralytics import YOLO
@@ -12,6 +13,12 @@ from PySide6.QtGui import QImage, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QLabel,
     QPushButton, QComboBox, QSlider, QVBoxLayout, QHBoxLayout, QGroupBox,
     QMessageBox, QFileDialog)
+
+if __name__ == '__main__':
+    # A direct checkout launch must use the widgets shipped with this script.
+    source_root = Path(__file__).resolve().parent / 'src'
+    if (source_root / 'ai_engineering_ui' / '__init__.py').is_file():
+        sys.path.insert(0, str(source_root))
 
 from ai_engineering_ui import (
     ApplicationHeader, CameraTile, CheckBox, HistoryChart, KpiCard, StatusPill, ThemeSelector,
