@@ -4,6 +4,7 @@ import ast
 import hashlib
 import importlib.util
 import sys
+from math import isnan
 from types import ModuleType, SimpleNamespace
 from pathlib import Path
 
@@ -63,7 +64,7 @@ def test_protected_operator_source():
 
 
 def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
-    from PySide6 import QtCore, QtTest, QtWidgets
+    from PySide6 import QtCore, QtGui, QtTest, QtWidgets
 
     from ai_engineering_ui import ThemeSelector
     from ai_engineering_ui.theme import apply_theme, select_theme
@@ -92,6 +93,10 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
         assert not window.arm_button.isEnabled()
         assert not window.arm_confirm.isChecked()
         assert window.model.currentText() == 'yolo11s.pt'
+        assert window.latency_history.isVisible()
+        assert not window.latency_history.samples
+        assert not hasattr(window, 'latency_label')
+        window.timer.stop()
 
         # Exercise the confirmation and theme picker with no camera or robot thread.
         window.worker = SimpleNamespace(isInterruptionRequested=lambda: False, take_frame=lambda: None)
@@ -108,6 +113,27 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
             assert window.arm_button.isEnabled()
             assert window.robot is None
         assert confirmation_changes.count() == 0
+
+        # Deliver two GUI frames without invoking capture or inference.
+        image = QtGui.QImage(32, 18, QtGui.QImage.Format.Format_RGB32)
+        image.fill(QtGui.QColor('black'))
+        frames = iter([(image, image, 25, 24.5, 2, 1), (image, image, 25, 31.5, 2, 1)])
+        window.worker.take_frame = lambda: next(frames, None)
+        window.worker.settings_requested = SimpleNamespace(is_set=lambda: False)
+        window.worker.deleteLater = lambda: None
+        window.refresh()
+        window.refresh()
+        assert list(window.latency_history.samples) == [24.5, 31.5]
+        assert window.latency_history.mean_line.value() == 28.0
+        window.last_display -= 2
+        window.refresh()
+        window.refresh()
+        assert len(window.latency_history.samples) == 3
+        assert isnan(window.latency_history.samples[-1])
+        window.finished()
+        assert not window.latency_history.samples
+        assert not window.latency_history.mean_line.isVisible()
+
         window.original.view_toggle.click()
         assert window.annotated.isHidden()
         window.original.view_toggle.click()

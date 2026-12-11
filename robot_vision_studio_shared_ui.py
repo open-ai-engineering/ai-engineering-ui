@@ -13,7 +13,9 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QLabel,
     QPushButton, QComboBox, QSlider, QVBoxLayout, QHBoxLayout, QGroupBox,
     QMessageBox, QFileDialog)
 
-from ai_engineering_ui import ApplicationHeader, CameraTile, CheckBox, KpiCard, StatusPill, ThemeSelector
+from ai_engineering_ui import (
+    ApplicationHeader, CameraTile, CheckBox, HistoryChart, KpiCard, StatusPill, ThemeSelector,
+)
 from ai_engineering_ui.theme import apply_theme, load_theme_setting, select_theme
 
 
@@ -328,7 +330,11 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel('Anti-flicker: open Camera Settings and select Power Line Frequency = 50 Hz (UAE), if supported.'))
         stats = QHBoxLayout()
         self.fps_label = self.create_metric(stats, 'Processing FPS', 'FPS', 1)
-        self.latency_label = self.create_metric(stats, 'Inference latency', 'ms', 1)
+        self.latency_history = HistoryChart('Inference latency', 'ms', samples=100)
+        self.latency_history.setToolTip('Inference latency for the last 100 samples')
+        self.latency_history.setMinimumSize(240, 104)
+        self.latency_history.setMaximumHeight(116)
+        stats.addWidget(self.latency_history, 2)
         self.count_label = self.create_metric(stats, 'Detected objects')
         self.person_label = self.create_metric(stats, 'People')
         robot_group = QGroupBox('Robot | Person-triggered demonstration')
@@ -515,7 +521,8 @@ class MainWindow(QMainWindow):
         self.last_display = None
         self.original.reset()
         self.annotated.reset()
-        for card in (self.fps_label, self.latency_label, self.count_label, self.person_label):
+        self.latency_history.clear()
+        for card in (self.fps_label, self.count_label, self.person_label):
             card.set_value(None, state='neutral')
 
     def refresh(self):
@@ -527,8 +534,9 @@ class MainWindow(QMainWindow):
             if self.last_display is not None and time.monotonic() - self.last_display >= 1.5:
                 self.original.reset()
                 self.annotated.reset()
-                for label in (self.fps_label, self.latency_label, self.count_label, self.person_label):
+                for label in (self.fps_label, self.count_label, self.person_label):
                     label.set_quality('stale')
+                self.latency_history.append(None)
                 self.last_display = None
             return
         self.last_display = time.monotonic()
@@ -539,7 +547,7 @@ class MainWindow(QMainWindow):
         self.original.display(original)
         self.annotated.display(annotated)
         self.fps_label.set_value(fps, state='good')
-        self.latency_label.set_value(latency, state='good')
+        self.latency_history.append(latency)
         self.count_label.set_value(count, state='good')
 
     def closeEvent(self, event):

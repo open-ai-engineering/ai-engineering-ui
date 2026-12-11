@@ -76,6 +76,11 @@ class HistoryChart(QtWidgets.QWidget):
         if not self.paused:
             self._render()
 
+    def clear(self):
+        """Clear collected samples and reset the displayed trace."""
+        self.samples.clear()
+        self._render()
+
     def set_paused(self, paused):
         self.paused = paused
         if not paused:
