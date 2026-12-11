@@ -7,7 +7,9 @@ elements, the state colours mark health, and detection classes get their own
 categorical palette. Every text colour meets WCAG AA (4.5:1) on the surfaces
 it is used on.
 """
+import os
 import zlib
+from pathlib import Path
 
 from PySide6 import QtGui, QtWidgets
 
@@ -199,9 +201,9 @@ RADIUS = 8
 CARD_RADIUS = 10
 FONT_UI = "Segoe UI"
 FONT_NUMERIC = "Consolas"
-UI_FAMILIES = ("Segoe UI Variable Text", "Segoe UI")
-DISPLAY_FAMILIES = ("Bahnschrift", "Segoe UI Variable Display", "Segoe UI")
-NUMERIC_FAMILIES = ("Cascadia Mono", "Consolas")
+UI_FAMILIES = ("Segoe UI Variable Text", "Segoe UI", "sans-serif")
+DISPLAY_FAMILIES = ("Bahnschrift", "Segoe UI Variable Display", "Segoe UI", "sans-serif")
+NUMERIC_FAMILIES = ("Cascadia Mono", "Consolas", "monospace")
 FONTS = {"title": 16, "section": 14, "body": 13, "caption": 12, "small": 11, "number": 27}
 
 
@@ -260,6 +262,14 @@ def apply_theme(app: QtWidgets.QApplication):
     """Install style, palette, font and QSS once per application."""
     if app is None or app.property("stereoThemeApplied") == CURRENT_THEME:
         return
+    # Qt's Windows offscreen platform can start with an empty font database.
+    # Register installed system fonts in-process so screenshots contain real glyphs.
+    if os.name == 'nt' and not QtGui.QFontDatabase.families():
+        directory = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'Fonts'
+        for filename in ('segoeui.ttf', 'seguisb.ttf', 'segoeuib.ttf', 'bahnschrift.ttf', 'consola.ttf'):
+            path = directory / filename
+            if path.is_file():
+                QtGui.QFontDatabase.addApplicationFont(str(path))
     app.setStyle("Fusion")
     c = COLORS
     palette = QtGui.QPalette()

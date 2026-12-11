@@ -135,7 +135,7 @@ class SevenSegmentDisplay(QtWidgets.QFrame):
         area = QtCore.QRectF(6, top, max(20, bounds.width()-12),
                              max(30, bounds.height()-top-4))
         unit_font = QtGui.QFont()
-        unit_font.setFamilies(['Bahnschrift', 'Segoe UI'])
+        unit_font.setFamilies(['Bahnschrift', 'Segoe UI', 'sans-serif'])
         unit_font.setPixelSize(19)
         unit_font.setWeight(QtGui.QFont.Weight.DemiBold)
         unit_width = max(40, QtGui.QFontMetricsF(unit_font).horizontalAdvance(self.unit) + 3)

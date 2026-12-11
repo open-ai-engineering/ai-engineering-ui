@@ -39,13 +39,14 @@ class Gallery(QtWidgets.QMainWindow):
         body = QtWidgets.QVBoxLayout(self.content)
         body.setContentsMargins(12, 4, 12, 12)
         states = ('good', 'warning', 'bad', 'info', 'neutral', 'stale')
-        state_grid = QtWidgets.QGridLayout()
-        for i, (state, message) in enumerate(zip(
-                states, ('Live', 'Degraded', 'Fault', 'Simulated', 'Waiting', 'Stale'), strict=True)):
+        self.state_grid = QtWidgets.QGridLayout()
+        self.pills = []
+        for state, message in zip(
+                states, ('Live', 'Degraded', 'Fault', 'Simulated', 'Waiting', 'Stale'), strict=True):
             pill = StatusPill('Signal', min_width=112)
             pill.display(state, message)
-            state_grid.addWidget(pill, i // 3, i % 3)
-        body.addLayout(state_grid)
+            self.pills.append(pill)
+        body.addLayout(self.state_grid)
         options = [('both', 'Both views', 'Show both views'), ('0', 'Original', 'Show original'),
                    ('1', 'Annotated', 'Show annotations')]
         self.views = SegmentedControl(options)
@@ -66,6 +67,8 @@ class Gallery(QtWidgets.QMainWindow):
         body.addLayout(self.kpi_grid)
         self.chart = HistoryChart('Processing', 'FPS')
         self.chart.setMinimumHeight(208)
+        for frame in range(-45, 0):
+            self.chart.append(27 + 3 * math.sin(frame / 12))
         body.addWidget(self.chart)
         pause = ToggleSwitch('Pause history')
         pause.toggled.connect(self.chart.set_paused)
@@ -114,6 +117,9 @@ class Gallery(QtWidgets.QMainWindow):
                                      else QtWidgets.QBoxLayout.Direction.TopToBottom)
         if columns != self._columns:
             self._columns = columns
+            for index, pill in enumerate(self.pills):
+                self.state_grid.removeWidget(pill)
+                self.state_grid.addWidget(pill, index // columns, index % columns)
             for index, card in enumerate(self.cards):
                 self.kpi_grid.removeWidget(card)
                 self.kpi_grid.addWidget(card, index // columns, index % columns)

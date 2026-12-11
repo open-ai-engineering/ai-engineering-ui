@@ -137,6 +137,8 @@ def test_offline_gallery(app, settings):
         gallery.resize(620, 760)
         app.processEvents()
         assert gallery._columns == 2
+        assert gallery.state_grid.itemAtPosition(2, 1).widget() is gallery.pills[-1]
+        assert QtGui.QFontMetrics(theme.ui_font()).inFont('A')
         gallery.tiles[0].view_toggle.click()
         assert gallery.tiles[1].isHidden()
         gallery.tiles[0].view_toggle.click()
