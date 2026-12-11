@@ -96,7 +96,19 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
         assert not window.arm_confirm.isChecked()
         assert window.model.currentText() == 'yolo11s.pt'
         assert window.latency_history.isVisible()
-        assert window.latency_history.width() >= 650
+        assert window.footer.direction() == QtWidgets.QBoxLayout.Direction.LeftToRight
+        assert 250 <= window.latency_history.width() <= 460
+        assert window.arm_button.width() == window.arm_button.sizeHint().width()
+        assert window.disarm_button.width() == window.disarm_button.sizeHint().width()
+        window.resize(1920, 1080)
+        app.processEvents()
+        assert window.latency_history.width() <= 460
+        assert window.arm_button.width() == window.arm_button.sizeHint().width()
+        window.resize(1100, 720)
+        app.processEvents()
+        assert window.footer.direction() == QtWidgets.QBoxLayout.Direction.TopToBottom
+        window.resize(1280, 720)
+        app.processEvents()
         assert window.original.picture.height() >= 250
         assert window.original.picture.height() > 2 * window.latency_history.height()
         assert window.latency_history.empty_label.isVisible()

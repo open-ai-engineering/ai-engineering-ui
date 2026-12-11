@@ -11,7 +11,7 @@ from ultralytics import YOLO
 from PySide6.QtCore import Qt, QSettings, QThread, Signal, QTimer
 from PySide6.QtGui import QImage, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QLabel,
-    QPushButton, QComboBox, QSlider, QVBoxLayout, QHBoxLayout, QGroupBox,
+    QPushButton, QComboBox, QSlider, QVBoxLayout, QHBoxLayout, QBoxLayout, QFrame,
     QMessageBox, QFileDialog)
 
 if __name__ == '__main__':
@@ -337,21 +337,29 @@ class MainWindow(QMainWindow):
         layout.addLayout(actions)
         stats = QHBoxLayout()
         self.fps_label = self.create_metric(stats, 'FPS', 'FPS', 1)
+        self.count_label = self.create_metric(stats, 'Objects')
+        self.person_label = self.create_metric(stats, 'People')
         self.latency_history = HistoryChart('Inference latency', 'ms', samples=100, compact=True)
         self.latency_history.setToolTip('Inference latency for the last 100 samples')
         self.latency_history.setMinimumSize(250, 94)
-        self.latency_history.setMaximumHeight(94)
+        self.latency_history.setMaximumSize(460, 94)
         stats.addWidget(self.latency_history, 1)
-        self.count_label = self.create_metric(stats, 'Objects')
-        self.person_label = self.create_metric(stats, 'People')
-        robot_group = QGroupBox('Robot | Person-triggered demonstration')
-        robot_outer = QVBoxLayout(robot_group)
-        robot_outer.setContentsMargins(6, 3, 6, 4)
-        robot_outer.setSpacing(3)
-        self.arm_confirm = CheckBox("Object at P1; calibrated path and WAIT clear; people outside guarded motion area")
+        robot_panel = QFrame()
+        robot_panel.setObjectName('kpiCard')
+        robot_outer = QVBoxLayout(robot_panel)
+        robot_outer.setContentsMargins(10, 6, 10, 6)
+        robot_outer.setSpacing(4)
+        heading = QLabel('Robot controls')
+        heading.setObjectName('overline')
+        robot_outer.addWidget(heading)
+        self.arm_confirm = CheckBox(
+            'Object at P1, calibrated path and WAIT clear, everyone outside guarded area')
         self.arm_confirm.toggled.connect(self.update_arm_button)
         robot_outer.addWidget(self.arm_confirm)
-        trigger_note = QLabel('YOLO person detection is an operational trigger. Visitors must remain outside the guarded motion area; detection is not a safety-rated protective device.')
+        trigger_note = QLabel(
+            'Visitors must remain outside the guarded motion area. '
+            'YOLO person detection triggers operation and is not a safety-rated protective device.')
+        trigger_note.setObjectName('secondary')
         trigger_note.setWordWrap(True)
         robot_outer.addWidget(trigger_note)
         robot_layout = QHBoxLayout()
@@ -362,8 +370,9 @@ class MainWindow(QMainWindow):
         self.robot_status.setWordWrap(True)
         self.arm_button.clicked.connect(self.arm_robot)
         self.disarm_button.clicked.connect(self.disarm_robot)
-        for widget in (self.arm_button, self.disarm_button, self.robot_status):
-            robot_layout.addWidget(widget)
+        robot_layout.addWidget(self.arm_button)
+        robot_layout.addWidget(self.disarm_button)
+        robot_layout.addWidget(self.robot_status, 1)
         videos = QHBoxLayout()
         videos.setSpacing(9)
         self.original = CameraTile('Original camera', 'A')
@@ -374,8 +383,11 @@ class MainWindow(QMainWindow):
             videos.addWidget(tile, 1)
         self.expanded_view = None
         layout.addLayout(videos, 1)
-        layout.addLayout(stats)
-        layout.addWidget(robot_group)
+        self.footer = QBoxLayout(QBoxLayout.Direction.TopToBottom)
+        self.footer.setSpacing(8)
+        self.footer.addLayout(stats)
+        self.footer.addWidget(robot_panel, 1)
+        layout.addLayout(self.footer)
         for key, callback in [('1', lambda: self.set_view(None)), ('2', lambda: self.set_view(0)), ('3', lambda: self.set_view(1)), ('F', self.showFullScreen), ('Esc', self.showMaximized)]:
             shortcut = QShortcut(QKeySequence(key), self)
             shortcut.activated.connect(callback)
@@ -393,6 +405,11 @@ class MainWindow(QMainWindow):
         self.disarm_button.setObjectName('danger')
         self.update_chips()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        wide = event.size().width() >= 1240
+        self.footer.setDirection(QBoxLayout.Direction.LeftToRight if wide else QBoxLayout.Direction.TopToBottom)
+
     def set_view(self, index):
         self.expanded_view = index
         for i, tile in enumerate(self.video_tiles):
@@ -404,7 +421,7 @@ class MainWindow(QMainWindow):
 
     def create_metric(self, layout, name, unit='', decimals=0):
         card = KpiCard(name, unit=unit, decimals=decimals, max_digit_px=45)
-        card.setMaximumWidth(160)
+        card.setMaximumSize(148, 94)
         card.layout().setContentsMargins(10, 6, 10, 6)
         card.secondary.hide()
         layout.addWidget(card)

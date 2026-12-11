@@ -9,3 +9,4 @@
 - Fit the gallery without scrollbars at Full HD and make arming confirmation visible across theme changes.
 - Replace the Robot Vision Studio latency card with a live inference-latency chart in the same row.
 - Give Robot Vision Studio larger camera views and a wider, compact latency chart.
+- Limit the Robot Vision Studio chart width and put compact robot controls beside telemetry on wide screens.

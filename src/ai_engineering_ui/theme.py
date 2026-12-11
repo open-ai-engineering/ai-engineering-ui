@@ -385,6 +385,9 @@ def style_sheet():
         font-weight:600;
     }}
     QPushButton#primary:hover {{ background-color:{accent_hover}; }}
+    QPushButton#primary:disabled {{
+        background-color:{c['raised']}; color:{c['muted']}; border-color:{c['border']};
+    }}
     QPushButton#flat {{ background:transparent; border-color:transparent; color:{c['secondary']}; }}
     QPushButton#flat:hover {{ color:{c['text']}; background-color:{c['raised']}; }}
     QPushButton:disabled {{ color:{c['muted']}; }}
