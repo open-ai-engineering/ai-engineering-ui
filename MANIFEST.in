@@ -1,0 +1,2 @@
+include CHANGELOG.md robot_vision_studio_shared_ui.py
+recursive-include docs *.md
