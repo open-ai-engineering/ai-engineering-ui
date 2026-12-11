@@ -6,3 +6,4 @@
 - Add a general-purpose history chart, camera tiles, and an offline Widget Gallery.
 - Integrate the library into a separate Robot Vision Studio copy.
 - Add package, CI, documentation, and acceptance checks for Python 3.11 and 3.12.
+- Fit the gallery without scrollbars at Full HD and make arming confirmation visible across theme changes.

@@ -270,7 +270,8 @@ def apply_theme(app: QtWidgets.QApplication):
             path = directory / filename
             if path.is_file():
                 QtGui.QFontDatabase.addApplicationFont(str(path))
-    app.setStyle("Fusion")
+    if app.property("stereoThemeApplied") is None:
+        app.setStyle("Fusion")
     c = COLORS
     palette = QtGui.QPalette()
     role = QtGui.QPalette.ColorRole

@@ -4,7 +4,7 @@ import ast
 import hashlib
 import importlib.util
 import sys
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from pathlib import Path
 
 BASELINE = {
@@ -63,8 +63,9 @@ def test_protected_operator_source():
 
 
 def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
-    from PySide6 import QtCore, QtWidgets
+    from PySide6 import QtCore, QtTest, QtWidgets
 
+    from ai_engineering_ui import ThemeSelector
     from ai_engineering_ui.theme import apply_theme, select_theme
 
     monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
@@ -91,9 +92,26 @@ def test_disarmed_window_with_hardware_imports_stubbed(monkeypatch, tmp_path):
         assert not window.arm_button.isEnabled()
         assert not window.arm_confirm.isChecked()
         assert window.model.currentText() == 'yolo11s.pt'
+
+        # Exercise the confirmation and theme picker with no camera or robot thread.
+        window.worker = SimpleNamespace(isInterruptionRequested=lambda: False, take_frame=lambda: None)
+        window.arm_confirm.setEnabled(True)
+        window.arm_confirm.click()
+        assert window.arm_confirm.isChecked()
+        assert window.arm_button.isEnabled()
+        confirmation_changes = QtTest.QSignalSpy(window.arm_confirm.toggled)
+        selector = window.findChild(ThemeSelector)
+        for key in ('light-modern', 'control-room'):
+            selector.setCurrentIndex(selector.findData(key))
+            app.processEvents()
+            assert window.arm_confirm.isChecked()
+            assert window.arm_button.isEnabled()
+            assert window.robot is None
+        assert confirmation_changes.count() == 0
         window.original.view_toggle.click()
         assert window.annotated.isHidden()
         window.original.view_toggle.click()
         assert not window.annotated.isHidden()
     finally:
+        window.worker = None
         window.close()

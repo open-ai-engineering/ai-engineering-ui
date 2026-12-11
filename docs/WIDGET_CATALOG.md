@@ -13,6 +13,7 @@ Import these public names from `ai_engineering_ui`. Create widgets after the QAp
 | `ApplicationHeader(title, caption)` | `add_action(widget)`, `set_compact(bool)` |
 | `SegmentedControl(options)` | Provide `(key, label, tooltip)` entries. Use `select(key, emit=True)`, `clear_selection()`, and the `selected(str)` signal |
 | `DiagnosticsContainer()` | `add_widget(widget)`. The host supplies diagnostics content |
+| `CheckBox(text)` | Standard QCheckBox API with a themed indicator and visible check mark |
 | `ToggleSwitch(text)` | Standard QCheckBox API |
 | `ThemeSelector(settings)` | QComboBox with persistent theme selection |
 | `icon(name, color, size)`, `pixmap(name, color, size)` | Paint vector glyphs at Qt pixel densities |

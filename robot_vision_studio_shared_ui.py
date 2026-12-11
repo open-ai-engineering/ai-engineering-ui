@@ -11,9 +11,9 @@ from PySide6.QtCore import Qt, QSettings, QThread, Signal, QTimer
 from PySide6.QtGui import QImage, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QLabel,
     QPushButton, QComboBox, QSlider, QVBoxLayout, QHBoxLayout, QGroupBox,
-    QMessageBox, QFileDialog, QCheckBox)
+    QMessageBox, QFileDialog)
 
-from ai_engineering_ui import ApplicationHeader, CameraTile, KpiCard, StatusPill, ThemeSelector
+from ai_engineering_ui import ApplicationHeader, CameraTile, CheckBox, KpiCard, StatusPill, ThemeSelector
 from ai_engineering_ui.theme import apply_theme, load_theme_setting, select_theme
 
 
@@ -333,7 +333,7 @@ class MainWindow(QMainWindow):
         self.person_label = self.create_metric(stats, 'People')
         robot_group = QGroupBox('Robot | Person-triggered demonstration')
         robot_outer = QVBoxLayout(robot_group)
-        self.arm_confirm = QCheckBox("Object at P1; calibrated path and WAIT clear; people outside guarded motion area")
+        self.arm_confirm = CheckBox("Object at P1; calibrated path and WAIT clear; people outside guarded motion area")
         self.arm_confirm.toggled.connect(self.update_arm_button)
         robot_outer.addWidget(self.arm_confirm)
         trigger_note = QLabel('YOLO person detection is an operational trigger. Visitors must remain outside the guarded motion area; detection is not a safety-rated protective device.')

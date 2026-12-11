@@ -30,7 +30,7 @@ class Gallery(QtWidgets.QMainWindow):
         for key, callback in [('F11', self.toggle_fullscreen), ('Escape', self.showNormal)]:
             shortcut = QtGui.QShortcut(QtGui.QKeySequence(key), self)
             shortcut.activated.connect(callback)
-        scroll = QtWidgets.QScrollArea()
+        self.scroll = scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         stack.addWidget(scroll, 1)
@@ -58,7 +58,7 @@ class Gallery(QtWidgets.QMainWindow):
             tile.setMinimumHeight(188)
             tile.expand_requested.connect(lambda index=i: self.expand_view(index))
             self.camera_row.addWidget(tile, 1)
-        body.addLayout(self.camera_row)
+        body.addLayout(self.camera_row, 1)
         self.kpi_grid = QtWidgets.QGridLayout()
         specs = [('Processing', 'FPS', 1), ('Inference', 'ms', 1), ('Elapsed', 's', 1),
                  ('Distance', 'mm', 1), ('Angle', '°', 1), ('Utilization', '%', 0),
@@ -69,10 +69,13 @@ class Gallery(QtWidgets.QMainWindow):
         self.chart.setMinimumHeight(208)
         for frame in range(-45, 0):
             self.chart.append(27 + 3 * math.sin(frame / 12))
-        body.addWidget(self.chart)
+        self.details_row = QtWidgets.QBoxLayout(QtWidgets.QBoxLayout.Direction.LeftToRight)
+        chart_panel = QtWidgets.QVBoxLayout()
+        chart_panel.addWidget(self.chart, 1)
         pause = ToggleSwitch('Pause history')
         pause.toggled.connect(self.chart.set_paused)
-        body.addWidget(pause)
+        chart_panel.addWidget(pause)
+        self.details_row.addLayout(chart_panel, 3)
         diagnostics = DiagnosticsContainer()
         diagnostics.setMinimumHeight(150)
         self.tick_field = MetricField('SYNTHETIC FRAME')
@@ -80,11 +83,12 @@ class Gallery(QtWidgets.QMainWindow):
         timing = SevenSegmentDisplay('Legacy timing readout')
         timing.set_milliseconds(1250)
         diagnostics.add_widget(timing)
-        body.addWidget(diagnostics)
+        self.details_row.addWidget(diagnostics, 1)
+        body.addLayout(self.details_row)
         self.frame = 0
         self._columns = 0
         self.refresh_theme()
-        self.update_layout(self.width())
+        self.update_layout(self.width(), self.height())
         self.timer = QtCore.QTimer(self, interval=130)
         self.timer.timeout.connect(self.tick)
         self.tick()
@@ -108,18 +112,25 @@ class Gallery(QtWidgets.QMainWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.update_layout(event.size().width())
+        self.update_layout(event.size().width(), event.size().height())
 
-    def update_layout(self, width):
+    def update_layout(self, width, height):
         self.header.set_compact(width < 560)
-        columns = 3 if width >= 700 else 2
+        columns = 5 if width >= 1200 else 3 if width >= 700 else 2
+        compact = width >= 1200 and height < 800
+        for tile in self.tiles:
+            tile.setMinimumHeight(145 if compact else 188)
+        self.chart.setMinimumHeight(150 if compact else 208)
+        self.details_row.setDirection(QtWidgets.QBoxLayout.Direction.LeftToRight if width >= 960
+                                      else QtWidgets.QBoxLayout.Direction.TopToBottom)
         self.camera_row.setDirection(QtWidgets.QBoxLayout.Direction.LeftToRight if width >= 700
                                      else QtWidgets.QBoxLayout.Direction.TopToBottom)
         if columns != self._columns:
             self._columns = columns
+            pill_columns = 6 if columns == 5 else columns
             for index, pill in enumerate(self.pills):
                 self.state_grid.removeWidget(pill)
-                self.state_grid.addWidget(pill, index // columns, index % columns)
+                self.state_grid.addWidget(pill, index // pill_columns, index % pill_columns)
             for index, card in enumerate(self.cards):
                 self.kpi_grid.removeWidget(card)
                 self.kpi_grid.addWidget(card, index // columns, index % columns)

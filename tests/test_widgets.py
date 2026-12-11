@@ -150,3 +150,20 @@ def test_offline_gallery(app, settings):
         assert gallery.frame > 0
     finally:
         gallery.close()
+
+
+
+@pytest.mark.parametrize(('width', 'height'), [(1920, 1080), (1536, 864), (1280, 720)])
+def test_gallery_fits_full_hd_logical_sizes(app, settings, width, height):
+    theme.select_theme(theme.DEFAULT_THEME)
+    theme.apply_theme(app)
+    gallery = Gallery(settings)
+    try:
+        gallery.resize(width, height)
+        gallery.show()
+        app.processEvents()
+        for scroll in gallery.findChildren(QtWidgets.QScrollArea):
+            assert scroll.verticalScrollBar().maximum() == 0
+            assert scroll.horizontalScrollBar().maximum() == 0
+    finally:
+        gallery.close()

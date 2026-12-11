@@ -131,6 +131,45 @@ class StatusPill(QtWidgets.QAbstractButton):
         p.restore()
 
 
+class CheckBox(QtWidgets.QCheckBox):
+    """A Qt checkbox with an explicit check mark using the active theme."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        option = QtWidgets.QStyleOptionButton()
+        self.initStyleOption(option)
+        element = QtWidgets.QStyle.SubElement.SE_CheckBoxIndicator
+        indicator = QtCore.QRectF(self.style().subElementRect(element, option, self))
+        indicator.adjust(0.75, 0.75, -0.75, -0.75)
+        checked = self.checkState() == QtCore.Qt.CheckState.Checked
+        partial = self.checkState() == QtCore.Qt.CheckState.PartiallyChecked
+        active = checked or partial
+        enabled = self.isEnabled()
+        fill = COLORS['accent'] if active and enabled else COLORS['surface']
+        outline = COLORS['accent'] if active and enabled else COLORS['neutral']
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        painter.setPen(QtGui.QPen(QtGui.QColor(outline), 1.25))
+        painter.setBrush(QtGui.QColor(fill))
+        painter.drawRoundedRect(indicator, 2, 2)
+        if active:
+            ink = COLORS['on_accent'] if enabled else COLORS['muted']
+            pen = QtGui.QPen(QtGui.QColor(ink), 1.8)
+            pen.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
+            pen.setJoinStyle(QtCore.Qt.PenJoinStyle.RoundJoin)
+            painter.setPen(pen)
+            x, y = indicator.center().x(), indicator.center().y()
+            if checked:
+                painter.drawPolyline(QtGui.QPolygonF([
+                    QtCore.QPointF(x - 3.5, y),
+                    QtCore.QPointF(x - 1, y + 2.5),
+                    QtCore.QPointF(x + 3.5, y - 2.5),
+                ]))
+            else:
+                painter.drawLine(QtCore.QPointF(x - 3, y), QtCore.QPointF(x + 3, y))
+        painter.end()
+
+
 class ToggleSwitch(QtWidgets.QCheckBox):
     """A QCheckBox drawn as an on/off switch (same signals and API)."""
 
